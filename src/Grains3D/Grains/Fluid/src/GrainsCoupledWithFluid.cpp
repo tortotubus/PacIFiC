@@ -853,27 +853,27 @@ void GrainsCoupledWithFluid::setInitialCycleNumber( int const& cycle0 )
 // Checks that the Paraview post-processing writer exists, otherwise
 // creates it
 void GrainsCoupledWithFluid::checkParaviewPostProcessing( string const& name_, 
-	string const& root_,
-	bool const& isBinary )
+	string const& root_, bool const& isBinary, 
+	bool const& pp_obs, bool const& pp_pvv, bool const& pp_cfv )
 {
   if ( m_processorIsActive )
   { 
     m_allcomponents.checkParaviewPostProcessing( m_rank, m_nprocs, name_,
-    	root_, isBinary, false );
+    	root_, isBinary, false, pp_obs, pp_pvv, pp_cfv );
     increaseParaviewResolution();
   }	
 }
 
 void GrainsCoupledWithFluid::checkParaviewPostProcessing( char const* name_, 
-	char const* root_,
-  	bool const& isBinary )
+	char const* root_, bool const& isBinary, 
+	bool const& pp_obs, bool const& pp_pvv, bool const& pp_cfv )
 {
   if ( m_processorIsActive ) 
   {
     string str_name_( name_ );
     string str_root_( root_ );
     m_allcomponents.checkParaviewPostProcessing( m_rank, m_nprocs, str_name_,
-    	str_root_, isBinary, false );
+    	str_root_, isBinary, false, pp_obs, pp_pvv, pp_cfv );
     increaseParaviewResolution();		
   }
 }

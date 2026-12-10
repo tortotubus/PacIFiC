@@ -38,13 +38,14 @@ class ParaviewPostProcessingWriter : public PostProcessingWriter
     @param name_ files name
     @param root_ file root name
     @param isBinary whether to write in binary
-    @param verbose outputs writer features if true */
+    @param verbose outputs writer features if true 
+    @param pp_obs post-process obstacles when true
+    @param pp_pvv post-process particle velocity vectors when true 
+    @param pp_cfv post-process contact force vectors when true */
     ParaviewPostProcessingWriter( int const& rank_,
-  	int const& nbranks_,
-  	const string &name_,
-	const string &root_,
-  	const bool &isBinary, 
-	bool const& verbose = true );  
+  	int const& nbranks_, string const& name_, string const& root_,
+  	bool const& isBinary, bool const& verbose, bool const& pp_obs,
+	bool const& pp_pvv, bool const& pp_cfv );  
 
     /** @brief Destructor */
     virtual ~ParaviewPostProcessingWriter();
@@ -153,6 +154,14 @@ class ParaviewPostProcessingWriter : public PostProcessingWriter
     int m_ParaviewCycleNumber; /**< cycle number */
     bool m_binary; /**< whether to write data in binary */
     bool m_postProcessObstacle; /**< whether to write obstacles data */
+    bool m_postProcessPeriodicClones; /**< whether to write particle periodic
+    	clone data */
+    bool m_postProcessInsertionWindows; /**< whether to write insertion windows
+    	data */
+    bool m_postProcessParticleVelocityVectors; /**< whether to write particle
+  	velocity vectors data */
+    bool m_postProcessContactForceVectors; /**< whether to write contact
+  	force vectors data */			    
     bool m_initialCycleNumber_forced; /**< whether to force the initial cycle
     	number to be equal to a given value */
     bool m_network; /**< whether to write force chain network data */

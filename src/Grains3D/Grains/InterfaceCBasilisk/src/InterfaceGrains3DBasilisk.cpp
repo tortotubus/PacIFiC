@@ -110,9 +110,11 @@ extern "C" {
 
 
 
-  void checkParaviewPostProcessing_Grains( char* solid_resDir )
+  void checkParaviewPostProcessing_Grains( char* solid_resDir, 
+  	const bool pp_obs, const bool pp_pvv, const bool pp_cfv )
   {    
-    grains->checkParaviewPostProcessing( "grains", solid_resDir, true );
+    grains->checkParaviewPostProcessing( "grains", solid_resDir, true,
+    	pp_obs, pp_pvv, pp_cfv );
   }
 
 

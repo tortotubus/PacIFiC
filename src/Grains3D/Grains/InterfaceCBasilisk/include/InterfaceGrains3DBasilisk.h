@@ -24,7 +24,8 @@ extern "C" {
   void SetParaviewPostProcessingTranslationVector( 
       	const double tvx, const double tvy, const double tvz );
 
-  void checkParaviewPostProcessing_Grains( char* solid_resDir );
+  void checkParaviewPostProcessing_Grains( char* solid_resDir,
+  	const bool pp_obs, const bool pp_pvv, const bool pp_cfv );
 
   void UpdateVelocityGrains( double** arrayv, const int m );
   

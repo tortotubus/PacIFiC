@@ -603,7 +603,8 @@ void GrainsCRBFeatures::Simulation( double time_interval )
     
     
     // VTK output of the shifted particle
-    ParaviewPostProcessingWriter ppVTK( 0, 1, "", "./", false, false ); 
+    ParaviewPostProcessingWriter ppVTK( 0, 1, "", "./", false, false, false,
+    	false, false ); 
     list<Particle*> lcp;
     particle->setActivity( COMPUTE );
     lcp.push_back( particle );
