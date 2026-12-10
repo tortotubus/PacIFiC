@@ -1906,11 +1906,9 @@ void AllComponents::setInitialCycleNumber( int const& cycle0,
 // Checks that the Paraview post-processing writer exists, and if not
 // creates it
 void AllComponents::checkParaviewPostProcessing( int const& rank,
-  	int const& nprocs,
-  	string const& name_,
-	string const& root_,
-  	const bool& isBinary,
-	bool const& deleteIfExists )
+  	int const& nprocs, string const& name_, string const& root_,
+  	bool const& isBinary, bool const& deleteIfExists,
+	bool const& pp_obs, bool const& pp_pvv, bool const& pp_cfv )
 {
   if ( deleteIfExists )
   {
@@ -1947,7 +1945,7 @@ void AllComponents::checkParaviewPostProcessing( int const& rank,
     cout << GrainsExec::m_shift6 << "Postprocessing" << endl;	
   }  
   PostProcessingWriter *newParaviewPP = new ParaviewPostProcessingWriter( rank, 
-  	nprocs, name_, root_, isBinary );
+  	nprocs, name_, root_, isBinary, false, pp_obs, pp_pvv, pp_cfv );
   newParaviewPP->setExternallyControlled( true );
   m_postProcessors.push_back( newParaviewPP );
 }

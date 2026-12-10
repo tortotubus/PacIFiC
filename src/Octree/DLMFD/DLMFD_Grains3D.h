@@ -53,7 +53,9 @@ event GranularSolver_init (t < -1.)
     pstr = GrainsToBasiliskReference( &pstrsize );
          
     // Check that Paraview writer is activated
-    checkParaviewPostProcessing_Grains( GRAINS_RESULT_DIR );
+    checkParaviewPostProcessing_Grains( GRAINS_RESULT_DIR, 
+    	PARAVIEW_OBSTACLE, PARAVIEW_PARTICLE_VELOCITY_VECTOR, 
+	PARAVIEW_CONTACT_FORCE_VECTOR );
     
     // Set the initial cycle number and do initial post-processing
     if ( restarted_simu )

@@ -175,6 +175,18 @@
 #   define PARAVIEW 0
 # endif
 
+# ifndef PARAVIEW_PARTICLE_VELOCITY_VECTOR
+#   define PARAVIEW_PARTICLE_VELOCITY_VECTOR 0
+# endif
+
+# ifndef PARAVIEW_CONTACT_FORCE_VECTOR
+#   define PARAVIEW_CONTACT_FORCE_VECTOR 0
+# endif
+
+# ifndef PARAVIEW_OBSTACLE
+#   define PARAVIEW_OBSTACLE 1
+# endif
+
 # define BGHOSTS 2
 # ifdef BSIZE
 #   undef BSIZE

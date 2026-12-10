@@ -465,13 +465,14 @@ class AllComponents
     @param root_ root file name
     @param isBinary whether to write in binary mode 
     @param deleteIfExists if true, delete the existing Paraview post-processing
-    writer if it exists and replace it by the created one*/
+    writer if it exists and replace it by the created one 
+    @param pp_obs post-process obstacles when true
+    @param pp_pvv post-process particle velocity vectors when true 
+    @param pp_cfv post-process contact force vectors when true */
     void checkParaviewPostProcessing( int const& rank,
-  	int const& nprocs,
-  	string const& name_,
-	string const& root_,
-  	bool const& isBinary,
-	bool const& deleteIfExists );
+  	int const& nprocs, string const& name_, string const& root_,
+  	bool const& isBinary, bool const& deleteIfExists,
+	bool const& pp_obs, bool const& pp_pvv, bool const& pp_cfv );
 
     /** @brief Writes load on obstacles in a file
     @param time physical time

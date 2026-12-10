@@ -123,11 +123,16 @@ class GrainsCoupledWithFluid : virtual public Grains
     creates it
     @param name_ files name
     @param root_ file root name
-    @param isBinary whether to write in binary */
+    @param isBinary whether to write in binary
+    @param pp_obs post-process obstacles when true      
+    @param pp_pvv post-process particle velocity vectors when true 
+    @param pp_cfv post-process contact force vectors when true */
     void checkParaviewPostProcessing( string const& name_, string const& root_,
-	bool const& isBinary );
+	bool const& isBinary, bool const& pp_obs, bool const& pp_pvv, 
+	bool const& pp_cfv );
     void checkParaviewPostProcessing( char const* name_, char const* root_,
-  	bool const& isBinary ); 
+  	bool const& isBinary, bool const& pp_obs, bool const& pp_pvv, 
+	bool const& pp_cfv ); 
 	
     /** @brief Initially writes postprocessing files    
     @param indent_width output message indentation width 

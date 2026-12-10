@@ -42,6 +42,10 @@ ParaviewPostProcessingWriter::ParaviewPostProcessingWriter( DOMNode* dn,
   , m_ParaviewCycleNumber( 0 )
   , m_binary( false )
   , m_postProcessObstacle( true )
+  , m_postProcessPeriodicClones( true )
+  , m_postProcessInsertionWindows( false )
+  , m_postProcessParticleVelocityVectors( true )
+  , m_postProcessContactForceVectors( true )  
   , m_initialCycleNumber_forced( false )
   , m_network( false )
   , m_mpiio_singlefile( false )
@@ -69,6 +73,27 @@ ParaviewPostProcessingWriter::ParaviewPostProcessingWriter( DOMNode* dn,
     string sm_obstacle = ReaderXML::getNodeAttr_String( dn, "Obstacle" );
     if ( sm_obstacle == "False" ) m_postProcessObstacle = false; 
   }
+  if ( ReaderXML::hasNodeAttr( dn, "PeriodicClone" ) )
+  { 
+    string sm_pc = ReaderXML::getNodeAttr_String( dn, "PeriodicClone" );
+    if ( sm_pc == "False" ) m_postProcessPeriodicClones = false; 
+  }  
+  if ( ReaderXML::hasNodeAttr( dn, "InsertionWindow" ) )
+  { 
+    string sm_iw = ReaderXML::getNodeAttr_String( dn, "InsertionWindow" );
+    if ( sm_iw == "True" ) m_postProcessInsertionWindows = true; 
+  }  
+  if ( ReaderXML::hasNodeAttr( dn, "ParticleVelocityVector" ) )
+  { 
+    string sm_pvv = 
+    	ReaderXML::getNodeAttr_String( dn, "ParticleVelocityVector" );
+    if ( sm_pvv == "False" ) m_postProcessParticleVelocityVectors = false; 
+  }  
+  if ( ReaderXML::hasNodeAttr( dn, "ContactForceVector" ) )
+  { 
+    string sm_cfv = ReaderXML::getNodeAttr_String( dn, "ContactForceVector" );
+    if ( sm_cfv == "False" ) m_postProcessContactForceVectors = false; 
+  }    
   if ( ReaderXML::hasNodeAttr( dn, "MPIIO" ) && m_nprocs > 1 )
   { 
     string sm_onefile = ReaderXML::getNodeAttr_String( dn, "MPIIO" );
@@ -139,6 +164,14 @@ ParaviewPostProcessingWriter::ParaviewPostProcessingWriter( DOMNode* dn,
     	<< ( m_network ? "True" : "False" ) << endl;
     cout << GrainsExec::m_shift12 << "Write obstacles = " 
     	<< ( m_postProcessObstacle ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write periodic clones = " 
+    	<< ( m_postProcessPeriodicClones ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write insertion windows = " 
+    	<< ( m_postProcessInsertionWindows ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write particle velocity vectors = " 
+    	<< ( m_postProcessParticleVelocityVectors ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write contact force vectors = " 
+    	<< ( m_postProcessContactForceVectors ? "True" : "False" ) << endl;	
     cout << GrainsExec::m_shift12 << "MPIIO = " 
     	<< ( m_mpiio_singlefile ? "True" : "False" ) << endl;
     cout << GrainsExec::m_shift12 << "Per particle type = " 
@@ -154,14 +187,19 @@ ParaviewPostProcessingWriter::ParaviewPostProcessingWriter( DOMNode* dn,
 // ----------------------------------------------------------------------------
 // Constructor with input parameters 
 ParaviewPostProcessingWriter::ParaviewPostProcessingWriter(
-	int const& rank_, int const& nbranks_, const string &name_, 
-	const string &root_, const bool &isBinary, bool const& verbose )
+	int const& rank_, int const& nbranks_, string const& name_, 
+	string const& root_, bool const& isBinary, bool const& verbose, 
+	bool const& pp_obs, bool const& pp_pvv, bool const& pp_cfv )
   : PostProcessingWriter( rank_, nbranks_ )
   , m_ParaviewFilename_dir( root_ )
   , m_ParaviewFilename( name_ )
   , m_ParaviewCycleNumber( 0 )
   , m_binary( isBinary )
-  , m_postProcessObstacle( true ) 
+  , m_postProcessObstacle( pp_obs )
+  , m_postProcessPeriodicClones( true )
+  , m_postProcessInsertionWindows( false )
+  , m_postProcessParticleVelocityVectors( pp_pvv )
+  , m_postProcessContactForceVectors( pp_cfv )   
   , m_initialCycleNumber_forced( false )
   , m_network( false )
   , m_mpiio_singlefile( false ) 
@@ -184,6 +222,14 @@ ParaviewPostProcessingWriter::ParaviewPostProcessingWriter(
     	<< ( m_network ? "True" : "False" ) << endl;
     cout << GrainsExec::m_shift12 << "Write obstacles = " 
     	<< ( m_postProcessObstacle ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write periodic clones = " 
+    	<< ( m_postProcessPeriodicClones ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write insertion windows = " 
+    	<< ( m_postProcessInsertionWindows ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write particle velocity vectors = " 
+    	<< ( m_postProcessParticleVelocityVectors ? "True" : "False" ) << endl;
+    cout << GrainsExec::m_shift12 << "Write contact force vectors = " 
+    	<< ( m_postProcessContactForceVectors ? "True" : "False" ) << endl;	
     cout << GrainsExec::m_shift12 << "MPIIO = " 
     	<< ( m_mpiio_singlefile ? "True" : "False" ) << endl;
     cout << GrainsExec::m_shift12 << "Per particle type = " 
@@ -222,8 +268,12 @@ void ParaviewPostProcessingWriter::PostProcessing_start(
 {
   size_t nbParticleTypes = referenceParticles->size();
   size_t nbPPTypes = m_pertype ? nbParticleTypes : 1;
+  
+  // Check whether either the obstacles file or the particles file exists
   ifstream fileIN( (m_ParaviewFilename_dir + "/" + m_ParaviewFilename
-       	+ "_Obstacles.pvd" ).c_str(), ios::in );    
+       	+ "_Obstacles.pvd" ).c_str(), ios::in );
+  if ( !fileIN ) fileIN.open( (m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+       	+ "_Particles.pvd" ).c_str(), ios::in );	    
 
   if ( GrainsExec::m_ReloadType == "new" || !fileIN ) 
   {
@@ -233,18 +283,21 @@ void ParaviewPostProcessingWriter::PostProcessing_start(
     
     if ( m_rank == 0 )
     {
-      // Obstacles
       if ( m_postProcessObstacle )
       {
-        m_Paraview_saveObstacles_pvd << "<?xml version=\"1.0\"?>" << endl;
-        m_Paraview_saveObstacles_pvd << 
+        // Obstacles
+        if ( m_postProcessObstacle )
+        {
+          m_Paraview_saveObstacles_pvd << "<?xml version=\"1.0\"?>" << endl;
+          m_Paraview_saveObstacles_pvd << 
        		"<VTKFile type=\"Collection\" version=\"0.1\""
        		<< " byte_order=\"LittleEndian\"";
-        if ( m_binary ) 
-          m_Paraview_saveObstacles_pvd << 
+          if ( m_binary ) 
+            m_Paraview_saveObstacles_pvd << 
 	  	" compressor=\"vtkZLibDataCompressor\"";
-        m_Paraview_saveObstacles_pvd << ">" << endl;
-        m_Paraview_saveObstacles_pvd << "<Collection>" << endl;
+          m_Paraview_saveObstacles_pvd << ">" << endl;
+          m_Paraview_saveObstacles_pvd << "<Collection>" << endl;
+        } 
       }
        
       // Particles
@@ -269,9 +322,9 @@ void ParaviewPostProcessingWriter::PostProcessing_start(
         *m_Paraview_saveParticles_pvd[i] << ">" << endl;
         *m_Paraview_saveParticles_pvd[i] << "<Collection>" << endl;
       }
-    
+          
       // Periodic clone particles
-      if ( GrainsExec::m_periodic )
+      if ( GrainsExec::m_periodic && m_postProcessPeriodicClones )
       { 
         m_Paraview_savePeriodicCloneParticles_pvd << "<?xml version=\"1.0\"?>" 
 		<< endl;
@@ -288,47 +341,56 @@ void ParaviewPostProcessingWriter::PostProcessing_start(
       }
       
       // Insertion windows
-      m_Paraview_saveInsertionWindow_pvd << "<?xml version=\"1.0\"?>" << endl;
-      m_Paraview_saveInsertionWindow_pvd << 
-	"<VTKFile type=\"Collection\" version=\"0.1\""
-	<< " byte_order=\"LittleEndian\"";
+      if ( m_postProcessInsertionWindows )
+      {
+        m_Paraview_saveInsertionWindow_pvd << "<?xml version=\"1.0\"?>" << endl;
+        m_Paraview_saveInsertionWindow_pvd << 
+		"<VTKFile type=\"Collection\" version=\"0.1\""
+		<< " byte_order=\"LittleEndian\"";
 	      
-      if ( m_binary ) 
-	m_Paraview_saveInsertionWindow_pvd 
+        if ( m_binary ) 
+	  m_Paraview_saveInsertionWindow_pvd 
 		<< " compressor=\"vtkZLibDataCompressor\"";
 		
-      m_Paraview_saveInsertionWindow_pvd<< ">" << endl; 
-      m_Paraview_saveInsertionWindow_pvd << "<Collection>" << endl;
+        m_Paraview_saveInsertionWindow_pvd<< ">" << endl; 
+        m_Paraview_saveInsertionWindow_pvd << "<Collection>" << endl;
+      }
 
       if ( LC )
       {
         // Particle translational and angular velocity vectors
-        m_Paraview_saveParticleVelocityVectors_pvd << "<?xml version=\"1.0\"?>" 
-		<< endl;
-        m_Paraview_saveParticleVelocityVectors_pvd << 
+	if ( m_postProcessParticleVelocityVectors )
+	{
+          m_Paraview_saveParticleVelocityVectors_pvd << 
+	  	"<?xml version=\"1.0\"?>" << endl;
+          m_Paraview_saveParticleVelocityVectors_pvd << 
        		"<VTKFile type=\"Collection\" version=\"0.1\""
        		<< " byte_order=\"LittleEndian\"";
 	      
-        if ( m_binary ) 
-          m_Paraview_saveParticleVelocityVectors_pvd 
+          if ( m_binary ) 
+            m_Paraview_saveParticleVelocityVectors_pvd 
 		<< " compressor=\"vtkZLibDataCompressor\"";
 			
-        m_Paraview_saveParticleVelocityVectors_pvd << ">" << endl; 
-        m_Paraview_saveParticleVelocityVectors_pvd << "<Collection>" << endl; 
+          m_Paraview_saveParticleVelocityVectors_pvd << ">" << endl; 
+          m_Paraview_saveParticleVelocityVectors_pvd << "<Collection>" << endl;
+	} 
     
         // Contact force vectors
-        m_Paraview_saveContactForceVectors_pvd << "<?xml version=\"1.0\"?>" 
+	if ( m_postProcessContactForceVectors )
+	{
+          m_Paraview_saveContactForceVectors_pvd << "<?xml version=\"1.0\"?>" 
 		<< endl;
-        m_Paraview_saveContactForceVectors_pvd << 
+          m_Paraview_saveContactForceVectors_pvd << 
        		"<VTKFile type=\"Collection\" version=\"0.1\""
        		<< " byte_order=\"LittleEndian\"";
 	      
-        if ( m_binary ) 
-          m_Paraview_saveContactForceVectors_pvd 
+          if ( m_binary ) 
+            m_Paraview_saveContactForceVectors_pvd 
 		<< " compressor=\"vtkZLibDataCompressor\"";
 		
-        m_Paraview_saveContactForceVectors_pvd << ">" << endl; 
-        m_Paraview_saveContactForceVectors_pvd << "<Collection>" << endl; 
+          m_Paraview_saveContactForceVectors_pvd << ">" << endl; 
+          m_Paraview_saveContactForceVectors_pvd << "<Collection>" << endl;
+	} 
     
 	
 	// Contact force network
@@ -371,14 +433,14 @@ void ParaviewPostProcessingWriter::PostProcessing_start(
   }
   else
   {
-    // In reload mode "same", the obstacle post-processing file is required
-    // therefore we force m_postProcessObstacle = true
-    m_postProcessObstacle = true ;
+    // In reload mode "same", either the obstacles post-processing file or
+    // the particles post-processing file is required
 
     if ( m_rank == 0 )
     {     
       // Obstacles
-      readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+      if ( m_postProcessObstacle )
+        readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
        	+ "_Obstacles.pvd", m_Paraview_saveObstacles_pvd );
 
       // Particles
@@ -403,34 +465,36 @@ void ParaviewPostProcessingWriter::PostProcessing_start(
 	  delete ossPC;	
 	}     
  
-      if ( GrainsExec::m_periodic )
+      if ( GrainsExec::m_periodic && m_postProcessPeriodicClones )
         readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
-       	+ "_PeriodicCloneParticles.pvd", 
-	m_Paraview_savePeriodicCloneParticles_pvd );
+       		+ "_PeriodicCloneParticles.pvd", 
+		m_Paraview_savePeriodicCloneParticles_pvd );
 
       // Insertion windows
-      readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
-	+ "_InsertionWindows.pvd", 
-	m_Paraview_saveInsertionWindow_pvd );            
+      if ( m_postProcessInsertionWindows )
+        readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+		+ "_InsertionWindows.pvd", 
+		m_Paraview_saveInsertionWindow_pvd );            
 
       if ( LC )
       {
         // Particle translational and angular velocity vectors
-	readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
-       	+ "_ParticleVelocityVectors.pvd", 
-	m_Paraview_saveParticleVelocityVectors_pvd );  
+	if ( m_postProcessParticleVelocityVectors )
+	  readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+       		+ "_ParticleVelocityVectors.pvd", 
+		m_Paraview_saveParticleVelocityVectors_pvd );  
 
         // Contact force vectors
-	readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
-       	+ "_ContactForceVectors.pvd", m_Paraview_saveContactForceVectors_pvd );
+	if ( m_postProcessContactForceVectors )
+	  readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+       		+ "_ContactForceVectors.pvd", 
+		m_Paraview_saveContactForceVectors_pvd );
 
         // Contact force network
 	if ( m_network )
-        {
           readPVDFile( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
        		+ "_ContactForceChains.pvd", 
 		m_Paraview_saveContactForceChains_pvd );  
-        }
       }
     }  
 
@@ -507,9 +571,11 @@ int ParaviewPostProcessingWriter::getPreviousCycleNumber() const
   int cycleNumber = 0;
   string tline, previous_tline, buffer, part;
 
-  // Read the obstacles pvd file
+  // Read either the obstacles or the particles pvd file
   ifstream fileIN( (m_ParaviewFilename_dir + "/" + m_ParaviewFilename
        	+ "_Obstacles.pvd" ).c_str(), ios::in );
+  if ( !fileIN ) fileIN.open( (m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+       	+ "_Particles.pvd" ).c_str(), ios::in );	
   while ( tline != "</Collection>" )
   {
     previous_tline = tline;
@@ -543,11 +609,13 @@ int ParaviewPostProcessingWriter::getCycleNumberAtTime( double const& time )
   bool found = false;
   double tt = 0., ttprev = 0.;
 
-  // Read the obstacles pvd file
+  // Read either the obstacles or the particles pvd file
   // If the file does not exist, returns -1
-  // If the time does not exist, returnr the last cycle number
+  // If the time does not exist, returns the last cycle number
   ifstream fileIN( (m_ParaviewFilename_dir + "/" + m_ParaviewFilename
        	+ "_Obstacles.pvd" ).c_str(), ios::in );
+  if ( !fileIN ) fileIN.open( (m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+       	+ "_Particles.pvd" ).c_str(), ios::in );	
   if ( fileIN )
   {
     while ( tline != "</Collection>" && !found )
@@ -815,7 +883,7 @@ void ParaviewPostProcessingWriter::one_output(
     }
   }
    
-  if ( GrainsExec::m_periodic ) 
+  if ( GrainsExec::m_periodic && m_postProcessPeriodicClones ) 
   { 
     string partFilename = m_ParaviewFilename + "_PeriodicCloneParticles_T" + 
      	ossCN.str();
@@ -888,7 +956,7 @@ void ParaviewPostProcessingWriter::one_output(
   }
   
   // Insertion windows
-  if ( m_rank == 0 ) 
+  if ( m_rank == 0 && m_postProcessInsertionWindows ) 
   {       
     string IWFilename = m_ParaviewFilename + "_InsertionWindows_T" 
     	+ ossCN.str() + ".vtu";
@@ -908,91 +976,95 @@ void ParaviewPostProcessingWriter::one_output(
   if ( LC )
   {
     // Particle translational and angular velocity vectors
-    string vectFilename = m_ParaviewFilename + "_ParticleVelocityVectors_T" 
+    if ( m_postProcessParticleVelocityVectors )
+    {
+      string vectFilename = m_ParaviewFilename + "_ParticleVelocityVectors_T" 
     	+ ossCN.str();
 	
-    if ( m_rank == 0 ) 
-    {   
-      m_Paraview_saveParticleVelocityVectors_pvd << "<DataSet timestep=\"" 
+      if ( m_rank == 0 ) 
+      {   
+        m_Paraview_saveParticleVelocityVectors_pvd << "<DataSet timestep=\"" 
       	<< stime << "\" " << "group=\"\" part=\"0\" file=\"" << vectFilename
 	<< ( m_nprocs > 1 && !m_mpiio_singlefile ? ".pvtu\"/>" : ".vtu\"/>" ) 
 	<< endl; 	
        
-      ofstream h( ( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
-       	+ "_ParticleVelocityVectors.pvd" ).c_str(), ios::out );
-      h << m_Paraview_saveParticleVelocityVectors_pvd.str();
-      h << "</Collection>" << endl;
-      h << "</VTKFile>" << endl;
-      h.close();      
+        ofstream h( ( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+       		+ "_ParticleVelocityVectors.pvd" ).c_str(), ios::out );
+        h << m_Paraview_saveParticleVelocityVectors_pvd.str();
+        h << "</Collection>" << endl;
+        h << "</VTKFile>" << endl;
+        h.close();      
 
-      list<string> vecMotion;
-      vecMotion.push_back("U");
-      vecMotion.push_back("Omega");
-      if ( m_nprocs > 1 && !m_mpiio_singlefile )
-        writePVTU_Paraview( vectFilename, &vecMotion, &empty_string_list,
-       		&empty_string_list ); 
-    }  
+        list<string> vecMotion;
+        vecMotion.push_back("U");
+        vecMotion.push_back("Omega");
+        if ( m_nprocs > 1 && !m_mpiio_singlefile )
+          writePVTU_Paraview( vectFilename, &vecMotion, &empty_string_list,
+         		&empty_string_list ); 
+      }  
             
-    // VTU files
-    if ( m_mpiio_singlefile && m_nprocs > 1 )
-    {
-      if ( m_binary )
-	writeParticleVelocityVectors_Paraview_MPIIO_binary( 
+      // VTU files
+      if ( m_mpiio_singlefile && m_nprocs > 1 )
+      {
+        if ( m_binary )
+	  writeParticleVelocityVectors_Paraview_MPIIO_binary( 
 		particles, vectFilename + ".vtu", false,
 		PostProcessingWriter::m_bPPWindow[m_rank] );
 	else
 	  writeParticleVelocityVectors_Paraview_MPIIO_text( 
 	  	particles, vectFilename + ".vtu", false,
 		PostProcessingWriter::m_bPPWindow[m_rank] );	    	     
-    }
-    else		
-      writeParticleVelocityVectors_Paraview( particles,
+      }
+      else		
+        writeParticleVelocityVectors_Paraview( particles,
    	vectFilename + ( m_nprocs > 1 ? "_" + ossRK.str() : "" ) + ".vtu", 
 	PostProcessingWriter::m_bPPWindow[m_rank] );
-
-
-    // Contact force vectors
-    string forceFilename = m_ParaviewFilename + "_ContactForceVectors_T" + 
-      	ossCN.str();
-	
-    if ( m_rank == 0 ) 
-    {   
-      m_Paraview_saveContactForceVectors_pvd << "<DataSet timestep=\"" << stime 
-	<< "\" " << "group=\"\" part=\"0\" file=\"" << forceFilename
- 	<< ( m_nprocs > 1 && !m_mpiio_singlefile ? ".pvtu\"/>" : ".vtu\"/>" ) 
-	<< endl; 	
-        
-      ofstream h( ( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
-        	+ "_ContactForceVectors.pvd" ).c_str(), ios::out );
-      h << m_Paraview_saveContactForceVectors_pvd.str();   
-      h << "</Collection>" << endl;
-      h << "</VTKFile>" << endl;
-      h.close();      
- 
-      list<string> vecForce;
-      vecForce.push_back("Force");
-      if ( m_nprocs > 1 && !m_mpiio_singlefile )
-        writePVTU_Paraview( forceFilename, &vecForce, &empty_string_list,
-        	&empty_string_list ); 
     }
 
-    // VTU files
-    if ( m_mpiio_singlefile && m_nprocs > 1 )
+    // Contact force vectors
+    if ( m_postProcessContactForceVectors )
     {
-      if ( m_binary )
-	writeContactForceVectors_Paraview_MPIIO_binary( 
+      string forceFilename = m_ParaviewFilename + "_ContactForceVectors_T" + 
+      	ossCN.str();
+	
+      if ( m_rank == 0 ) 
+      {   
+        m_Paraview_saveContactForceVectors_pvd << "<DataSet timestep=\"" << 
+		stime << "\" " << "group=\"\" part=\"0\" file=\"" << 
+		forceFilename << ( m_nprocs > 1 && !m_mpiio_singlefile ? 
+		".pvtu\"/>" : ".vtu\"/>" ) << endl; 	
+        
+        ofstream h( ( m_ParaviewFilename_dir + "/" + m_ParaviewFilename
+        	+ "_ContactForceVectors.pvd" ).c_str(), ios::out );
+        h << m_Paraview_saveContactForceVectors_pvd.str();   
+        h << "</Collection>" << endl;
+        h << "</VTKFile>" << endl;
+        h.close();      
+ 
+        list<string> vecForce;
+        vecForce.push_back("Force");
+        if ( m_nprocs > 1 && !m_mpiio_singlefile )
+          writePVTU_Paraview( forceFilename, &vecForce, &empty_string_list,
+        	&empty_string_list ); 
+      }
+
+      // VTU files
+      if ( m_mpiio_singlefile && m_nprocs > 1 )
+      {
+        if ( m_binary )
+	  writeContactForceVectors_Paraview_MPIIO_binary( 
 		particles, LC, forceFilename + ".vtu", time,
 		PostProcessingWriter::m_bPPWindow[m_rank] );
 	else
-	writeContactForceVectors_Paraview_MPIIO_text( 
+	  writeContactForceVectors_Paraview_MPIIO_text( 
 		particles, LC, forceFilename + ".vtu", time,
 		PostProcessingWriter::m_bPPWindow[m_rank] );    	     
+      }
+      else		
+        writeContactForceVectors_Paraview( particles, LC,
+   	  forceFilename + ( m_nprocs > 1 ? "_" + ossRK.str() : "" ) + ".vtu", 
+	  time, PostProcessingWriter::m_bPPWindow[m_rank] );
     }
-    else		
-      writeContactForceVectors_Paraview( particles, LC,
-   	forceFilename + ( m_nprocs > 1 ? "_" + ossRK.str() : "" ) + ".vtu", 
-	time, PostProcessingWriter::m_bPPWindow[m_rank] );
-
 
     // Force chain network
     if ( m_network )
